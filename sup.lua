@@ -128,10 +128,17 @@ local list = new("ScrollingFrame", {Size = UDim2.new(1, -8, 1, -42), Position = 
     AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = cmdPage}, {new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder})})
 
 -- feedback without a text log: the underline flashes (green ok / red error)
+local sayTimer = 0
 local function say(_, color)
     color = color or ACC2
+    sayTimer = tick()
+    local thisTimer = sayTimer
     underline.BackgroundColor3 = color
-    tw(underline, 0.8, {BackgroundColor3 = search:IsFocused() and ACC2 or LINE})
+    task.delay(0.8, function()
+        if sayTimer == thisTimer then
+            tw(underline, 0.3, {BackgroundColor3 = search:IsFocused() and ACC2 or LINE})
+        end
+    end)
 end
 
 -- Settings page
@@ -225,15 +232,60 @@ end
 ------------------------------------------------------------------ kick / ban (client-side model removal)
 local banned = {}
 local hooked = {}
+
+-- NEW: Freezes character, stops anims, waits 3 seconds, then deletes
 local function removeModel(p)
-    local c = p.Character
-    if c then pcall(function() c:Destroy() end) end
+    task.spawn(function()
+        local c = p.Character
+        if c then
+            local hum = c:FindFirstChildOfClass("Humanoid")
+            local hrp = c:FindFirstChild("HumanoidRootPart")
+            
+            -- Freeze the player instantly
+            if hum then
+                hum.WalkSpeed = 0
+                hum.JumpPower = 0
+                hum.JumpHeight = 0
+                hum.PlatformStand = true
+            end
+            
+            -- Stop all animations
+            if hum then
+                local animator = hum:FindFirstChildOfClass("Animator")
+                if animator then
+                    for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+                        track:Stop(0)
+                    end
+                end
+            end
+            
+            -- Stop movement physics
+            if hrp then
+                hrp.Anchored = true
+                hrp.CanCollide = false
+            end
+            
+            -- Wait exactly 3 seconds while frozen
+            task.wait(3)
+            
+            -- Delete from your screen
+            if c and c.Parent then
+                pcall(function() c:Destroy() end)
+            end
+        end
+    end)
 end
+
 local function hookPlayer(p)
     if hooked[p] or p == LP then return end
     hooked[p] = true
     p.CharacterAdded:Connect(function(c)
-        if banned[p.UserId] then task.defer(function() pcall(function() c:Destroy() end) end) end
+        if banned[p.UserId] then 
+            task.spawn(function()
+                task.wait(3)
+                pcall(function() c:Destroy() end) 
+            end)
+        end
     end)
 end
 for _, p in ipairs(Players:GetPlayers()) do hookPlayer(p) end
