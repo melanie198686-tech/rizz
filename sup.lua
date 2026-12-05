@@ -1,4 +1,7 @@
 -- Pandoris Admin [BETA]
+-- Type a command in the search box and press Enter. Click a command in the list to fill it in.
+-- Settings tab: profile picture, username, display name, join date + censor buttons.
+-- RightShift hides/shows the window.  All effects are client-side (only you see them).
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -38,7 +41,7 @@ local main = new("Frame", {Size = UDim2.fromOffset(520, 320), AnchorPoint = Vect
 local uiScale = new("UIScale", {Scale = 0.94, Parent = main})
 
 local bar = new("Frame", {Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = BAR, BorderSizePixel = 0, Parent = main})
-new("TextLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Pandoris Admin Panel", Font = Enum.Font.SourceSans, TextSize = 15, TextColor3 = WHITE, Parent = bar})
+new("TextLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Pandoris Admin [BETA]", Font = Enum.Font.SourceSans, TextSize = 15, TextColor3 = WHITE, Parent = bar})
 local function squareBtn(x, color, hover)
     local b = new("TextButton", {Size = UDim2.fromOffset(18, 18), Position = UDim2.new(1, x, 0, 5), BackgroundColor3 = color, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Parent = bar})
     b.MouseEnter:Connect(function() tw(b, 0.15, {BackgroundColor3 = hover}) end)
@@ -53,7 +56,7 @@ local body = new("Frame", {Size = UDim2.new(1, 0, 1, -28), Position = UDim2.from
 -- open animation
 tw(uiScale, 0.4, {Scale = 1}, Enum.EasingStyle.Back)
 
--- draggingH
+-- dragging
 do
     local dragging, start, startPos
     bar.InputBegan:Connect(function(i)
@@ -214,9 +217,21 @@ end
 ------------------------------------------------------------------ kick / ban (client-side model removal)
 local banned = {}
 local hooked = {}
+local pendingRemoval = {}
 local function removeModel(p)
     local c = p.Character
-    if c then pcall(function() c:Destroy() end) end
+    if not c or pendingRemoval[p] then return end
+    pendingRemoval[p] = true
+    -- freeze first, then delete after 3 to 5 seconds
+    for _, d in ipairs(c:GetDescendants()) do
+        if d:IsA("BasePart") then d.Anchored = true end
+    end
+    local hum = c:FindFirstChildOfClass("Humanoid")
+    if hum then pcall(function() hum.WalkSpeed = 0 hum.JumpPower = 0 end) end
+    task.delay(math.random(3, 5), function()
+        pendingRemoval[p] = nil
+        if c.Parent then pcall(function() c:Destroy() end) end
+    end)
 end
 local function hookPlayer(p)
     if hooked[p] or p == LP then return end
