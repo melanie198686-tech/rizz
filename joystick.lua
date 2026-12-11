@@ -1,6 +1,7 @@
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -9,22 +10,12 @@ local playerGui = player:WaitForChild("PlayerGui")
 local old = playerGui:FindFirstChild("MobileJoystick")
 if old then old:Destroy() end
 
--- Disable Roblox default controls
+-- Disable default controls
 local PlayerModule = require(
     player.PlayerScripts:WaitForChild("PlayerModule")
 )
 local Controls = PlayerModule:GetControls()
 Controls:Disable()
-
--- Hide default mobile controls
-local function hideDefault()
-    local touchGui = playerGui:FindFirstChild("TouchGui")
-    if touchGui then
-        touchGui.Enabled = false
-    end
-end
-
-hideDefault()
 
 -- GUI
 local gui = Instance.new("ScreenGui")
@@ -33,43 +24,53 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.Parent = playerGui
 
--- Joystick background
+-- Joystick base
 local base = Instance.new("Frame")
-base.Name = "JoystickBase"
-base.Size = UDim2.fromOffset(150, 150)
-base.Position = UDim2.new(0, 45, 1, -190)
-base.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+base.Size = UDim2.fromOffset(110, 110)
+base.Position = UDim2.new(0, 35, 1, -145)
+base.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 base.BackgroundTransparency = 0.3
 base.BorderSizePixel = 0
 base.Active = true
 base.Parent = gui
 
-local baseCorner = Instance.new("UICorner")
-baseCorner.CornerRadius = UDim.new(1, 0)
-baseCorner.Parent = base
+Instance.new("UICorner", base).CornerRadius = UDim.new(1, 0)
 
--- Inner moving circle
+-- Joystick knob
 local knob = Instance.new("Frame")
-knob.Name = "JoystickKnob"
-knob.Size = UDim2.fromOffset(65, 65)
+knob.Size = UDim2.fromOffset(48, 48)
 knob.Position = UDim2.fromScale(0.5, 0.5)
 knob.AnchorPoint = Vector2.new(0.5, 0.5)
 knob.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 knob.BorderSizePixel = 0
 knob.Parent = base
 
-local knobCorner = Instance.new("UICorner")
-knobCorner.CornerRadius = UDim.new(1, 0)
-knobCorner.Parent = knob
+Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(65, 65, 65)
-stroke.Thickness = 2
-stroke.Parent = knob
+local outline = Instance.new("UIStroke")
+outline.Color = Color3.fromRGB(100, 100, 100)
+outline.Thickness = 2
+outline.Parent = knob
 
--- Movement
+-- Jump button
+local jump = Instance.new("TextButton")
+jump.Name = "JumpButton"
+jump.Size = UDim2.fromOffset(65, 65)
+jump.Position = UDim2.new(1, -100, 1, -125)
+jump.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+jump.BackgroundTransparency = 0.2
+jump.Text = "JUMP"
+jump.TextColor3 = Color3.fromRGB(255, 255, 255)
+jump.TextScaled = true
+jump.Font = Enum.Font.GothamBold
+jump.BorderSizePixel = 0
+jump.Parent = gui
+
+Instance.new("UICorner", jump).CornerRadius = UDim.new(1, 0)
+
+-- Movement variables
 local activeTouch = nil
-local radius = 42
+local radius = 30
 local movement = Vector2.zero
 
 local function updateJoystick(position)
@@ -100,7 +101,7 @@ base.InputBegan:Connect(function(input)
 end)
 
 UIS.InputChanged:Connect(function(input)
-    if activeTouch and input == activeTouch then
+    if input == activeTouch then
         updateJoystick(input.Position)
     end
 end)
@@ -113,19 +114,28 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
--- Apply movement every frame
-local RunService = game:GetService("RunService")
+-- Jump
+jump.Activated:Connect(function()
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 
+    if humanoid then
+        humanoid.Jump = true
+    end
+end)
+
+-- Character movement
 RunService.RenderStepped:Connect(function()
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 
     if humanoid then
         humanoid:Move(
-            Vector3.new(movement.X, 0, movement.Y),
+            Vector3.new(movement.X, 0, -movement.Y),
             true
         )
     end
 end)
 
-print("Custom mobile joystick loaded!")
+print("Small mobile joystick + jump loaded!")
+
